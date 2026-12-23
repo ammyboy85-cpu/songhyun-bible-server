@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+import re
 import requests
 from bs4 import BeautifulSoup
 
@@ -28,18 +29,28 @@ def get_verse_range(
     end: int = Query(..., description="끝 절 번호 (예: 9)"),
 ):
     cache_key = f"{book}_{chap}"
+
     if cache_key in chapter_cache:
         results = [v for v in chapter_cache[cache_key] if start <= v["sec"] <= end]
-        return {"book": book, "chap": chap, "start": start, "end": end, "cached": True, "verses": results}
+        return {
+            "book": book,
+            "chap": chap,
+            "start": start,
+            "end": end,
+            "cached": True,
+            "verses": results,
+        }
 
     url = (
         f"https://www.bskorea.or.kr/bible/korbibReadpage.php"
         f"?version=GAE&book={book}&chap={chap}&sec={start}&cVersion=&fontSize=15px&fontWeight=normal"
     )
+
     try:
         response = http_session.get(url, timeout=10)
         response.encoding = "utf-8"
         soup = BeautifulSoup(response.text, "html.parser")
+
         all_verses = []
         bible_container = soup.select_one("#tdBible1")
         if bible_container:
@@ -51,13 +62,29 @@ def get_verse_range(
                     sec_num = int(num_el.get_text(strip=True))
                 except ValueError:
                     continue
+
                 num_el.decompose()
+                for note_el in span.select(".comment, .D2, .D1, .footnote, sup, a"):
+                    note_el.decompose()
                 text = " ".join(span.get_text(strip=True).split())
+                text = re.sub(r"\d+\)", "", text)
+                text = re.sub(r"\s*어떤 사본에는.*$", "", text)
+                text = " ".join(text.split())
                 all_verses.append({"sec": sec_num, "text": text})
+
         if all_verses:
             chapter_cache[cache_key] = all_verses
+
         results = [v for v in all_verses if start <= v["sec"] <= end]
-        return {"book": book, "chap": chap, "start": start, "end": end, "cached": False, "verses": results}
+
+        return {
+            "book": book,
+            "chap": chap,
+            "start": start,
+            "end": end,
+            "cached": False,
+            "verses": results,
+        }
     except Exception as e:
         return {"error": str(e), "verses": []}
 
