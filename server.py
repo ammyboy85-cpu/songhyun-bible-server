@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 import requests
+import re
 from bs4 import BeautifulSoup
 
 app = FastAPI(title="우리교회 대한성서공회 크롤링 API")
@@ -54,6 +55,8 @@ def get_verse_range(
                 num_el.decompose()
                 # 원본 HTML의 실제 띄어쓰기를 그대로 유지 (태그 경계에 공백을 강제로 넣지 않음)
                 text = " ".join(span.get_text("").split())
+                # 1), 2) 등 성경 각주(주석) 표시 제거
+                text = re.sub(r"\s*\d+\)\s*", "", text).strip()
                 all_verses.append({"sec": sec_num, "text": text})
         if all_verses:
             chapter_cache[cache_key] = all_verses
