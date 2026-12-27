@@ -52,8 +52,8 @@ def get_verse_range(
                 except ValueError:
                     continue
                 num_el.decompose()
-                # 태그 경계(인명·지명 등)의 띄어쓰기가 붙지 않도록 구분자 " " 추가
-                text = " ".join(span.get_text(" ", strip=True).split())
+                # 원본 HTML의 실제 띄어쓰기를 그대로 유지 (태그 경계에 공백을 강제로 넣지 않음)
+                text = " ".join(span.get_text("").split())
                 all_verses.append({"sec": sec_num, "text": text})
         if all_verses:
             chapter_cache[cache_key] = all_verses
