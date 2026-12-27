@@ -53,10 +53,14 @@ def get_verse_range(
                 except ValueError:
                     continue
                 num_el.decompose()
+                # 각주(1), 2) 및 '히, 생물' 같은 원어 주석) 태그 자체를 먼저 제거
+                for note_el in span.select(".comment, a.comment, font.comment, sup"):
+                    note_el.decompose()
                 # 원본 HTML의 실제 띄어쓰기를 그대로 유지 (태그 경계에 공백을 강제로 넣지 않음)
                 text = " ".join(span.get_text("").split())
-                # 1), 2) 등 성경 각주(주석) 표시 제거
-                text = re.sub(r"\s*\d+\)\s*", "", text).strip()
+                # 혹시 남아있는 1), 2) 등 성경 각주 번호는 공백을 유지한 채 제거
+                text = re.sub(r"\s*\d+\)\s*", " ", text)
+                text = re.sub(r"\s+", " ", text).strip()
                 all_verses.append({"sec": sec_num, "text": text})
         if all_verses:
             chapter_cache[cache_key] = all_verses
